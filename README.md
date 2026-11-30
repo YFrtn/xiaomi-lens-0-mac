@@ -10,6 +10,9 @@
 > Лицензия: Apache-2.0 (см. [LICENSE](LICENSE) и [NOTICE](NOTICE)).
 > Оригинальный README Xiaomi без изменений: [README_XIAOMI.md](README_XIAOMI.md).
 
+<p align="center"><img src="assets/mac_demo.jpg" alt="Xiaomi-Lens-0 results on Apple Silicon" width="800"></p>
+<p align="center"><sub>Results on Apple Silicon (M4 Pro) · Результаты на Mac M4 Pro</sub></p>
+
 [English](#english) · [Русский](#русский)
 
 ---
