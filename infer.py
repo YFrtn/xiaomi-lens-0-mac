@@ -1,4 +1,5 @@
 # Copyright 2026 Xiaomi Corporation.
+# Modified in 2026 by YFrtn: device selection for Apple Silicon (MPS) and SDPA attention fallback.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -446,10 +447,16 @@ def main() -> None:
     args = parse_args()
     output_path = args.output or args.image.parent / "infer_result.jpg"
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Device: {device}")
+    # Mac patch: prefer CUDA, then Apple GPU (MPS); FlashAttention-2 exists only on CUDA.
+    if torch.cuda.is_available():
+        device, attn = torch.device("cuda"), "flash_attention_2"
+    elif torch.backends.mps.is_available():
+        device, attn = torch.device("mps"), "sdpa"
+    else:
+        device, attn = torch.device("cpu"), "sdpa"
+    print(f"Device: {device} (attention: {attn})")
 
-    model, processor, mask_token_id = load_model_and_processor(args.checkpoint, device)
+    model, processor, mask_token_id = load_model_and_processor(args.checkpoint, device, attn)
 
     image = Image.open(args.image).convert("RGB")
 
