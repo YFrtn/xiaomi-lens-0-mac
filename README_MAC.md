@@ -18,7 +18,7 @@ Xiaomi-Lens-0 (4B, на основе Qwen3.5-4B) находит предметы
 
 ### Что умеет
 
-- Веб-интерфейс на русском, три режима:
+- Веб-интерфейс на русском или английском, три режима:
   1. **Найти и выделить**: «красная машина», «кот слева».
   2. **Вопрос + показать на фото**: модель рассуждает и выделяет ответ.
   3. **Просто вопрос**: текстовый ответ без выделения.
@@ -44,6 +44,8 @@ uv pip install --python .venv/bin/python --no-deps -e .
 ```
 
 Откройте http://127.0.0.1:7860. Первый запуск скачает модель с Hugging Face (около 9 ГБ).
+
+Английский интерфейс: `./web.sh --lang en` (или `LENS_LANG=en ./web.sh`).
 
 Скачать модель заранее (по желанию):
 
@@ -80,7 +82,7 @@ uv pip install --python .venv/bin/python --no-deps -e .
 ### Что изменено относительно оригинала
 
 - `infer.py`: выбор устройства (CUDA, иначе MPS, иначе CPU) и внимание `sdpa` вместо FlashAttention-2 вне CUDA.
-- Добавлены: `app_mac.py` (веб-демо), `web.sh`, `run.sh`, `requirements-mac.txt`, `NOTICE`, этот файл.
+- Добавлены: `app_mac.py` (веб-демо, интерфейс на русском и английском), `web.sh`, `run.sh`, `requirements-mac.txt`, `NOTICE`, этот файл.
 
 ---
 
@@ -90,11 +92,11 @@ Xiaomi-Lens-0 (4B, built on Qwen3.5-4B) finds objects in a photo from a text des
 
 ### Features
 
-- Web UI (in Russian) with three modes:
+- Web UI in English or Russian with three modes:
   1. **Find and highlight**: "red car", "cat on the left".
   2. **Question + show on photo**: the model reasons, then highlights the answer.
   3. **Just a question**: text answer, no highlighting.
-- Auto-translation: the same model translates the query RU→EN and the answer EN→RU.
+- Auto-translation: queries in other languages (e.g. Russian) are translated to English by the same model; in the Russian UI the answer is translated back.
 - Mask threshold and image size limit in settings.
 - Everything runs locally: your photos never leave the machine. Internet is needed only to download the model once.
 
@@ -112,10 +114,10 @@ git clone https://github.com/YFrtn/xiaomi-lens-0-mac.git && cd xiaomi-lens-0-mac
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements-mac.txt
 uv pip install --python .venv/bin/python --no-deps -e .
-./web.sh
+./web.sh --lang en
 ```
 
-Open http://127.0.0.1:7860. The first run downloads the model from Hugging Face (about 9 GB).
+Open http://127.0.0.1:7860. Without `--lang en` the UI is in Russian; you can also set `LENS_LANG=en`. The first run downloads the model from Hugging Face (about 9 GB).
 
 Optional, download the model in advance:
 
@@ -152,7 +154,7 @@ Output: `photo_lens.jpg` next to the input file.
 ### Changes from the original
 
 - `infer.py`: device selection (CUDA, then MPS, then CPU) and `sdpa` attention instead of FlashAttention-2 outside CUDA.
-- Added: `app_mac.py` (web demo), `web.sh`, `run.sh`, `requirements-mac.txt`, `NOTICE`, this file.
+- Added: `app_mac.py` (web demo, English and Russian UI), `web.sh`, `run.sh`, `requirements-mac.txt`, `NOTICE`, this file.
 
 ---
 

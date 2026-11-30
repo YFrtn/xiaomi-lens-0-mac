@@ -1,7 +1,8 @@
 # Copyright 2026 YFrtn. Unofficial, not affiliated with or endorsed by Xiaomi.
 # Licensed under the Apache License, Version 2.0 (see LICENSE).
 #
-# Local web demo for Xiaomi-Lens-0 on Apple Silicon (MPS), Russian UI.
+# Local web demo for Xiaomi-Lens-0 on Apple Silicon (MPS), Russian or English UI
+# (`./web.sh --lang en` or LENS_LANG=en).
 # Uses the official inference helpers from infer.py (Xiaomi Corporation, Apache-2.0).
 """Веб-демо Xiaomi-Lens-0 для Mac: загрузил фото, написал запрос, получил контуры."""
 
@@ -53,16 +54,78 @@ elif torch.backends.mps.is_available():
 else:
     DEVICE, ATTN = torch.device("cpu"), "sdpa"
 
-print(f"Устройство: {DEVICE}, модель: {CHECKPOINT}")
+
+def _ui_lang() -> str:
+    """UI language: `--lang en` / `--lang=en` or LENS_LANG=en; Russian by default."""
+    lang = os.environ.get("LENS_LANG", "ru")
+    for i, arg in enumerate(sys.argv):
+        if arg.startswith("--lang="):
+            lang = arg.split("=", 1)[1]
+        elif arg == "--lang" and i + 1 < len(sys.argv):
+            lang = sys.argv[i + 1]
+    return "en" if lang.lower().startswith("en") else "ru"
+
+
+LANG = _ui_lang()
+
+T = {
+    "ru": {
+        "title": "Xiaomi-Lens-0 на Mac",
+        "header": (
+            "# Xiaomi-Lens-0: найди и выдели на фото\n"
+            "Неофициальное демо. Открытая модель Xiaomi (4B) работает локально, фото никуда не уходит. "
+            "Пишите по-русски: запрос сначала переводится на английский этой же моделью, так она находит точнее."
+        ),
+        "modes": {"find": "Найти и выделить", "ask_show": "Вопрос + показать на фото", "ask": "Просто вопрос (без выделения)"},
+        "image": "Фото", "query": "Запрос",
+        "placeholder": "например: кошка слева · все бутылки · чем можно упаковать подарок?",
+        "mode": "Режим", "translate": "Переводить запрос на английский (точнее)",
+        "settings": "Настройки", "threshold": "Порог маски", "max_side": "Максимальная сторона фото, px",
+        "button": "Найти", "result": "Результат",
+        "empty": "Загрузите фото и напишите запрос.",
+        "prompt_used": "Запрос для модели", "answer": "Ответ",
+        "thought": "Рассуждение модели (англ.)", "found": "Найдено объектов", "time": "Время", "sec": "с",
+        "examples": [
+            ("cats.jpg", "кошка слева", "find"),
+            ("cats.jpg", "пульт", "find"),
+            ("street.jpg", "Чем в этой комнате можно посмотреть новости?", "ask_show"),
+        ],
+        "device": "Устройство", "model": "модель",
+    },
+    "en": {
+        "title": "Xiaomi-Lens-0 on Mac",
+        "header": (
+            "# Xiaomi-Lens-0: find and outline objects in a photo\n"
+            "Unofficial demo. Xiaomi's open 4B model runs locally; your photo never leaves this Mac."
+        ),
+        "modes": {"find": "Find and highlight", "ask_show": "Question + show on photo", "ask": "Just a question (no highlighting)"},
+        "image": "Photo", "query": "Query",
+        "placeholder": "e.g. cat on the left · all bottles · what could I use to wrap a gift?",
+        "mode": "Mode", "translate": "Translate non-English queries to English (more accurate)",
+        "settings": "Settings", "threshold": "Mask threshold", "max_side": "Max image side, px",
+        "button": "Find", "result": "Result",
+        "empty": "Upload a photo and type a query.",
+        "prompt_used": "Prompt sent to the model", "answer": "Answer",
+        "thought": "Model reasoning", "found": "Objects found", "time": "Time", "sec": "s",
+        "examples": [
+            ("cats.jpg", "cat on the left", "find"),
+            ("cats.jpg", "remote control", "find"),
+            ("street.jpg", "What could someone use to watch the news in this room?", "ask_show"),
+        ],
+        "device": "Device", "model": "model",
+    },
+}[LANG]
+
+print(f"{T['device']}: {DEVICE}, {T['model']}: {CHECKPOINT}, UI: {LANG}")
 MODEL, PROCESSOR, MASK_ID = load_model_and_processor(CHECKPOINT, DEVICE, ATTN)
 
 MODES = {
-    "Найти и выделить": (
+    "find": (
         'Locate all instances in the image that match the description "{q}". '
         "Report bbox coordinates and masks."
     ),
-    "Вопрос + показать на фото": "{q} Locate the answer in the image and report bbox coordinates and masks.",
-    "Просто вопрос (без выделения)": "{q}",
+    "ask_show": "{q} Locate the answer in the image and report bbox coordinates and masks.",
+    "ask": "{q}",
 }
 
 _TAG_RE = re.compile(r"<bbox>.*?</bbox>|<mask>.*?</mask>|<\|mask\|>|<\|im_end\|>|<\|endoftext\|>", re.S)
@@ -106,7 +169,7 @@ def to_russian(text: str) -> str:
 
 def run(image: Image.Image | None, query: str, mode: str, translate: bool, threshold: float, max_side: int):
     if image is None or not query.strip():
-        return None, "Загрузите фото и напишите запрос."
+        return None, T["empty"]
     t0 = time.time()
     image = image.convert("RGB")
     if max(image.size) > max_side:  # keep memory and time predictable on 24 GB Macs
@@ -132,46 +195,39 @@ def run(image: Image.Image | None, query: str, mode: str, translate: bool, thres
 
     lines = []
     if q_en != q:
-        lines.append(f"_Запрос для модели: {q_en}_")
+        lines.append(f"_{T['prompt_used']}: {q_en}_")
     ans = _clean(answer)
     if ans:
-        lines.append(f"**Ответ:** {to_russian(ans) if translate and _CYR.search(q) else ans}")
+        back_to_ru = LANG == "ru" and translate and _CYR.search(q)
+        lines.append(f"**{T['answer']}:** {to_russian(ans) if back_to_ru else ans}")
     if _clean(thought):
-        lines.append(f"<details><summary>Рассуждение модели (англ.)</summary>\n\n{_clean(thought)}\n\n</details>")
-    lines.append(f"**Найдено объектов:** {n_masks}" if mode != "Просто вопрос (без выделения)" else "")
-    lines.append(f"_Время: {time.time() - t0:.1f} с · {DEVICE}_")
+        lines.append(f"<details><summary>{T['thought']}</summary>\n\n{_clean(thought)}\n\n</details>")
+    lines.append(f"**{T['found']}:** {n_masks}" if mode != "ask" else "")
+    lines.append(f"_{T['time']}: {time.time() - t0:.1f} {T['sec']} · {DEVICE}_")
     return result, "\n\n".join(x for x in lines if x)
 
 
-with gr.Blocks(title="Xiaomi-Lens-0 на Mac") as demo:
-    gr.Markdown(
-        "# Xiaomi-Lens-0: найди и выдели на фото\n"
-        "Открытая модель Xiaomi (4B) работает локально, фото никуда не уходит. "
-        "Пишите по-русски: запрос сначала переводится на английский этой же моделью, так она находит точнее."
-    )
+with gr.Blocks(title=T["title"]) as demo:
+    gr.Markdown(T["header"])
     with gr.Row():
         with gr.Column():
-            img_in = gr.Image(type="pil", label="Фото")
-            query = gr.Textbox(label="Запрос", placeholder="например: кошка слева · все бутылки · чем можно упаковать подарок?")
-            mode = gr.Radio(list(MODES), value="Найти и выделить", label="Режим")
-            translate = gr.Checkbox(value=True, label="Переводить запрос на английский (точнее)")
-            with gr.Accordion("Настройки", open=False):
-                threshold = gr.Slider(0.1, 0.9, value=0.5, step=0.05, label="Порог маски")
-                max_side = gr.Slider(512, 2048, value=1280, step=128, label="Максимальная сторона фото, px")
-            btn = gr.Button("Найти", variant="primary")
+            img_in = gr.Image(type="pil", label=T["image"])
+            query = gr.Textbox(label=T["query"], placeholder=T["placeholder"])
+            mode = gr.Radio([(T["modes"][k], k) for k in MODES], value="find", label=T["mode"])
+            translate = gr.Checkbox(value=True, label=T["translate"])
+            with gr.Accordion(T["settings"], open=False):
+                threshold = gr.Slider(0.1, 0.9, value=0.5, step=0.05, label=T["threshold"])
+                max_side = gr.Slider(512, 2048, value=1280, step=128, label=T["max_side"])
+            btn = gr.Button(T["button"], variant="primary")
         with gr.Column():
-            img_out = gr.Image(label="Результат")
+            img_out = gr.Image(label=T["result"])
             txt_out = gr.Markdown()
     inputs_ = [img_in, query, mode, translate, threshold, max_side]
     btn.click(run, inputs_, [img_out, txt_out])
     query.submit(run, inputs_, [img_out, txt_out])
 
     examples_dir = ROOT / "test_images"
-    ex = [[str(examples_dir / f), q, m] for f, q, m in [
-        ("cats.jpg", "кошка слева", "Найти и выделить"),
-        ("cats.jpg", "пульт", "Найти и выделить"),
-        ("street.jpg", "Чем в этой комнате можно посмотреть новости?", "Вопрос + показать на фото"),
-    ] if (examples_dir / f).exists()]
+    ex = [[str(examples_dir / f), q, m] for f, q, m in T["examples"] if (examples_dir / f).exists()]
     if ex:
         gr.Examples(ex, [img_in, query, mode])
 
