@@ -1,0 +1,6 @@
+Xiaomi-Lens-0 Mac demo (unofficial)
+Based on Xiaomi-Lens-0 by Xiaomi Corporation (https://github.com/xiaomi-research/xiaomi-lens-0),
+licensed under the Apache License, Version 2.0.
+Model weights: https://huggingface.co/xiaomi-research/xiaomi-lens-0 (Apache-2.0),
+built on Qwen3.5-4B by Alibaba Qwen team (Apache-2.0).
+Modifications for Apple Silicon (MPS) and the web demo by YFrtn, 2026.

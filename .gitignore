@@ -231,3 +231,14 @@ deploy/
 AGENTS.md
 checkpoints/
 examples/train/toy/
+
+# Mac demo (unofficial)
+.venv/
+checkpoints/
+*.egg-info/
+test_images/
+*_lens.jpg
+.gradio/
+__pycache__/
+.DS_Store
+CC_PUBLISH_GITHUB.md

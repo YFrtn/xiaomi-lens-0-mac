@@ -1,3 +1,5 @@
+Mac (Apple Silicon) instructions: see [README_MAC.md](README_MAC.md) (unofficial).
+
 <div align="center">
 <h1 align="center">Xiaomi-Lens-0</h1>
 <p><b>Pixel-level grounding and visual reasoning in a compact 4B multimodal model.</b></p>
